@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from PIL import Image, JpegImagePlugin
+from PIL import Image
 
 Image.init()
 
@@ -14,6 +14,16 @@ OUTPUT_DIR = BASE_DIR / "processed" / "compare_eval"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 MAX_SAMPLES = 10 # 만들 샘플 개수
+
+FRONT_MATTER = """---
+primary_language: ko
+is_rotation_valid: True
+rotation_correction: 0
+is_table: True
+is_diagram: False
+---
+
+"""
 
 
 def extract_bbox_text(json_path: Path) -> str:
@@ -46,6 +56,15 @@ def image_to_pdf(image_path: Path, pdf_path: Path):
     img = Image.open(image_path).convert("RGB")
     img.save(str(pdf_path), format="PDF", resolution=100.0)
 
+def save_md_with_front_matter(md_path: Path, text: str):
+    """
+    md 파일 상단에 olmocr 학습용 front matter를 붙여서 저장
+    """
+    text = text.strip()
+    final_text = FRONT_MATTER + text + "\n"
+
+    md_path.write_text(final_text, encoding="utf-8")
+
 
 json_files = sorted(LABEL_DIR.glob("*.json"))
 
@@ -75,7 +94,7 @@ for json_path in json_files:
     md_path = OUTPUT_DIR / f"{sample_name}.md"
 
     image_to_pdf(image_path, pdf_path)
-    md_path.write_text(text, encoding="utf-8")
+    save_md_with_front_matter(md_path, text)
 
     print(f"[SAVE] {sample_name}")
     print(f"    JSON : {json_path.name}")
